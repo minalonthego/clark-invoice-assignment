@@ -56,6 +56,5 @@ public class InvoicePdfServiceTest {
         inv = [SELECT Status__c FROM Invoice__c WHERE Id = :inv.Id];
         System.assertEquals('Sent', inv.Status__c);
     }
-    
-    
+     
 }

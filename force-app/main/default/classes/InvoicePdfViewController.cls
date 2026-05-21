@@ -1,7 +1,7 @@
 /**
 * Project Name: Clark Invoice Generation Assignment 
 * Author: Minal Patil
-* Purpose: Invoice PDf Custom Controller
+* Purpose: Custom Controller for Invoice Pdf VF page
 */
 public class InvoicePdfViewController {
     public Invoice__c invoice { get; set; }

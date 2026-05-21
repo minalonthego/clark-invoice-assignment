@@ -1,5 +1,10 @@
+/**
+* Project Name: Clark Invoice Generation Assignment 
+* Author: Minal Patil
+* Purpose: Headless quick action -- Send Email to Customer 
+*/
 import { LightningElement, api } from 'lwc';
-import sendEmail from '@salesforce/apex/InvoiceEmailController.sendEmail';
+import sendEmail from '@salesforce/apex/InvoicePdfService.sendInvoiceEmail';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import { CloseActionScreenEvent } from 'lightning/actions';
 
@@ -23,7 +28,7 @@ export default class SendInvoiceEmail extends LightningElement {
     } catch (e) {
             this.dispatchEvent(new ShowToastEvent({
             title: 'Error',
-            message: e?.body?.message || e.message,
+            message: 'Something went wrong. Please try again.',
             variant: 'error'
         }));
 

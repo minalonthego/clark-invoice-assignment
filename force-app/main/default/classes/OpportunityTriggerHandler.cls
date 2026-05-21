@@ -15,38 +15,28 @@ public with sharing class OpportunityTriggerHandler {
             Opportunity oldOpp = oldOppsMap.get(opp.Id);
             if (opp.StageName == 'Closed Won' && oldOpp.StageName != 'Closed Won') {
                 closedwonOppIds.add(opp.Id);  
+        }
     }
-}
-if (closedwonOppIds.isEmpty()) return;
+    if (closedwonOppIds.isEmpty()) {
+        return;
+    }
     //Duplicate prevention
     Set<Id> alreadyInvoiced = new Set<Id>();
-    for (Invoice__c existing : [
-            SELECT Opportunity__c
-            FROM   Invoice__c
-            WHERE  Opportunity__c IN :closedWonOppIds
-        ]) {
+    for (Invoice__c existing : [SELECT Opportunity__c FROM   Invoice__c WHERE  Opportunity__c IN :closedWonOppIds]) {
             alreadyInvoiced.add(existing.Opportunity__c);
         }
-//Query Opportunity data for Total amount calculation 
-Map<Id, Opportunity> oppDataMap = new Map<Id, Opportunity>([
-            SELECT Id,
-                   AccountId,
-                   Additional_Charges__c,
-                   Additional_Discount__c,
-                   (SELECT OpportunityId,
-                           Product2.Name,
-                           Quantity,
-                           UnitPrice,
-                           Description
-                    FROM   OpportunityLineItems)
-            FROM   Opportunity
-            WHERE  Id IN :closedWonOppIds
-        ]);      
-//Create Invoice Record
-List<Invoice__c> invoicesToInsert = new List<Invoice__c>();
+    //Query Opportunity data for Total amount calculation 
+    Map<Id, Opportunity> oppDataMap = new Map<Id, Opportunity>([
+            SELECT Id, AccountId,Additional_Charges__c,Additional_Discount__c,(SELECT OpportunityId,Product2.Name,Quantity,UnitPrice,Description FROM   OpportunityLineItems)
+            FROM   Opportunity WHERE  Id IN :closedWonOppIds]);      
+    //Create Invoice Record
+    List<Invoice__c> invoicesToInsert = new List<Invoice__c>();
 
-for (Opportunity opp : oppDataMap.values()) {
-            if (alreadyInvoiced.contains(opp.Id)) continue;
+    for (Opportunity opp : oppDataMap.values()) {
+         //Ignore opportunities that are already invoiced
+            if (alreadyInvoiced.contains(opp.Id)) {
+                continue;
+            }
             //calculate total
             Decimal productTotal = 0;
             for (OpportunityLineItem oli : opp.OpportunityLineItems) {
@@ -55,6 +45,7 @@ for (Opportunity opp : oppDataMap.values()) {
             Decimal charges  = opp.Additional_Charges__c  ?? 0;
             Decimal discount = opp.Additional_Discount__c ?? 0;
             Decimal total = productTotal + charges - discount;
+
             invoicesToInsert.add(new Invoice__c(
                 Opportunity__c  = opp.Id,
                 Account__c      = opp.AccountId,
@@ -78,18 +69,17 @@ for (Opportunity opp : oppDataMap.values()) {
         List<Invoice_Line_Item__c> invoiceLineItems = new List<Invoice_Line_Item__c>();
 
         for (Opportunity opp : oppDataMap.values()){
-    Id invoiceId = oppToInvoiceId.get(opp.Id);
-    if (invoiceId == null) continue;
-    // Product lines
-    for (OpportunityLineItem oli :opp.OpportunityLineItems){
+            Id invoiceId = oppToInvoiceId.get(opp.Id);
+            if (invoiceId == null) continue;
+        // Opportunity Product lines
+        for (OpportunityLineItem oli :opp.OpportunityLineItems){
             invoiceLineItems.add(new Invoice_Line_Item__c(
                     Invoice__c     = invoiceId,
                     Line_Type__c   = 'Product',
-                    Description__c = oli.Product2?.Name,
+                    Description__c = oli.Product2.Name,
                     Quantity__c    = oli.Quantity,
                     Unit_Price__c  = oli.UnitPrice,
                 	Total_Price__c = oli.Quantity * oli.UnitPrice
-                
                 ));
         }
         //Additional charges
@@ -117,6 +107,8 @@ for (Opportunity opp : oppDataMap.values()) {
                 ));
             }
         }
-        if (!invoiceLineItems.isEmpty()) insert invoiceLineItems;
+        if (!invoiceLineItems.isEmpty()) {
+            insert invoiceLineItems;
+        }
 }
 }

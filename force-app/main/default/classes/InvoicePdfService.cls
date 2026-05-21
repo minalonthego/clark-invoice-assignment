@@ -3,7 +3,6 @@
 * Author: Minal Patil
 * Purpose: Service class for generating Invoice PDF , Saving it as files and sending generated invoice as email attachment
 */
-
 public with sharing class InvoicePdfService {
     
     //Generate Pdf
@@ -51,10 +50,12 @@ public with sharing class InvoicePdfService {
             
             insert newVersion;
         }
+        //update the status of the invoice
         markInvoiceAsGenerated(invoiceId);
     }
     
     //Send Invoice Email 
+    @AuraEnabled
     public static void sendInvoiceEmail(Id invoiceId) {
         System.debug('inside sendInvoiceEmail.. ');
         
@@ -89,10 +90,11 @@ public with sharing class InvoicePdfService {
             markInvoiceAsSent(invoiceId);
             return;
         }
-        
+        //send email
         Messaging.SendEmailResult result = Messaging.sendEmail(new List<Messaging.SingleEmailMessage>{ mail })[0];
         
         if (result.isSuccess()) {
+            //update the status of the invoice
             markInvoiceAsSent(invoiceId);
         } else {
             throw new AuraHandledException(result.getErrors()[0].getMessage());
