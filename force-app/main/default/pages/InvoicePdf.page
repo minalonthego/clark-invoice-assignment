@@ -1,0 +1,224 @@
+<apex:page controller="InvoicePdfViewController"
+           showHeader="false"
+           renderAs="pdf"
+           standardStylesheets="false"
+           applyHtmlTag="false">
+    <head>
+        <style>
+            body {
+            font-family: "Times New Roman", serif;
+            font-size: 12px;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            }
+            .header-table {
+            width: 100%;
+            border-bottom: 2px solid #0439d7;
+            padding-bottom: 12px;
+            margin-bottom: 20px;
+            }
+            .header-table td {
+            border: none;
+            vertical-align: middle;
+            padding: 0;
+            }
+            .invoice-title {
+            font-size: 26px;
+            font-weight: bold;
+            text-align: right;
+            color: #0439d7;
+            letter-spacing: 2px;
+            }
+            .invoice-meta {
+            text-align: right;
+            font-size: 11px;
+            color: #555;
+            margin-top: 4px;
+            }
+            .billed-to {
+            margin: 16px 0;
+            font-size: 12px;
+            }
+            .billed-to strong {
+            font-size: 13px;
+            }
+            table.line-items {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            margin-top: 16px;
+            }
+            
+            table.line-items th,
+            table.line-items td {
+            padding: 8px;
+            font-size: 11px;
+            vertical-align: middle;
+            box-sizing: border-box;
+            }
+            
+            table.line-items th {
+            background-color: #0439d7;
+            color: #fff;
+            text-align: left;
+            }
+            
+            table.line-items td {
+            border-bottom: 1px solid #ddd;
+            }
+            
+            table.line-items tr:nth-child(even) td {
+            background-color: #f5f7ff;
+            }
+            
+            .center {
+            text-align: center !important;
+            }
+            
+            .right {
+            text-align: right !important;
+            }
+            
+            .totals-block {
+            width: 40%;
+            margin-left: 60%;
+            margin-top: 20px;
+            font-size: 12px;
+            }
+            .totals-block table {
+            width: 100%;
+            border-collapse: collapse;
+            }
+            .totals-block td {
+            padding: 5px 8px;
+            border: none;
+            }
+            .totals-block .grand-total td {
+            font-weight: bold;
+            font-size: 13px;
+            border-top: 2px solid #0439d7;
+            color: #0439d7;
+            }
+            
+            .payment-section {
+            margin-top: 30px;
+            font-size: 11px;
+            color: #444;
+            border-top: 1px solid #ccc;
+            padding-top: 12px;
+            }
+            .payment-section strong {
+            font-size: 12px;
+            color: #333;
+            }
+            
+            .invoice-footer {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 12px;
+            border-top: 1px solid #aaa;
+            font-size: 11px;
+            color: #777;
+            }
+        </style>
+    </head>
+    
+    <body>
+        <!--Error handling-->
+        <apex:pageMessages rendered="{!NOT(isValid)}"/>
+        <apex:outputPanel rendered="{!isValid}">
+            
+            <!-- Header: Logo left, INVOICE title right -->
+            <table class="header-table">
+                <tr>
+                    <td style="width:50%;">
+                        <img src="{!$Resource.ClarkLogo}" alt="Clark Logo" height="36" />
+                    </td>
+                    <td style="width:50%;">
+                        <div class="invoice-title">INVOICE</div>
+                        <div class="invoice-meta">
+                            Invoice No: <apex:outputText value="{!invoice.Name}" /><br />
+                            Date:&nbsp;
+                            <apex:outputText value="{0,date,dd'/'MM'/'yyyy}">
+                                <apex:param value="{!invoice.Invoice_Date__c}" />
+                            </apex:outputText>
+                        </div>
+                    </td>
+                </tr>
+            </table>
+            
+            <!-- Billed To -->
+            <div class="billed-to">
+                <p style="margin:0 0 4px 0; color:#0439d7; font-weight:bold; font-size:11px; text-transform:uppercase; letter-spacing:1px;">Billed To</p>
+                <strong>{!invoice.Account__r.Name}</strong><br />
+                <apex:outputText value="{!invoice.Account__r.BillingStreet}" /><br />
+                <apex:outputText value="{!invoice.Account__r.BillingCity}" />
+                &nbsp;<apex:outputText value="{!invoice.Account__r.BillingState}" />
+                &nbsp;<apex:outputText value="{!invoice.Account__r.BillingPostalCode}" /><br />
+                <apex:outputText value="{!invoice.Account__r.BillingCountry}" />
+            </div>
+            
+            <!-- Line Items Table -->
+            <table class="line-items">
+                <tr>
+                    <th style="width:35%;">Description</th>
+                    <th style="width:20%;">Type</th>
+                    <th class="center" style="width:10%;">Quantity</th>
+                    <th class="right" style="width:17.5%;">Unit Price</th>
+                    <th class="right" style="width:17.5%;">Amount</th>
+                </tr>
+                <apex:repeat value="{!lineItems}" var="item">
+                    <tr>
+                        <td>{!item.Description__c}</td>
+                        <td>{!item.Line_Type__c}</td>
+                        <td class="center">{!item.Quantity__c}</td>
+                        <td class="right">
+                            <apex:outputText value="{0,number,#,##0.00}">
+                                <apex:param value="{!item.Unit_Price__c}" />
+                            </apex:outputText>
+                        </td>
+                        <td class="right">
+                            <apex:outputText value="{0,number,#,##0.00}">
+                                <apex:param value="{!item.Total_Price__c}" />
+                            </apex:outputText>
+                        </td>
+                    </tr>
+                </apex:repeat>
+            </table>
+            
+            <!-- Total Block -->
+            <div class="totals-block">
+                <table>
+                    <tr class="grand-total">
+                        <td>Total Due </td>
+                        <td class="right">
+                            $&nbsp;<apex:outputText value="{0,number,#,##0.00}">
+                            <apex:param value="{!invoice.Total_Amount__c}" />
+                            </apex:outputText>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+            
+            <!-- Payment Instructions -->
+            <div class="payment-section">
+                <strong>Payment Instructions</strong><br /><br />
+                Account Name:&nbsp;&nbsp; <apex:outputText value="{!paymentAccountName}" /><br />
+                Account Number: <apex:outputText value="{!paymentAccountNumber}" /><br />
+                Bank Name:&nbsp;&nbsp; <apex:outputText value="{!paymentBankName}" /><br />
+                IBAN Number:&nbsp;&nbsp; <apex:outputText value="{!paymentIBAN}" /><br /><br />
+                <strong>Due Date:&nbsp;</strong>
+                <apex:outputText value="{0,date,dd'/'MM'/'yyyy}">
+                    <apex:param value="{!invoice.Due_Date__c}" />
+                </apex:outputText>
+            </div>
+            
+            <!-- Footer -->
+            <div class="invoice-footer">
+                <p>Thank you for your business!</p>
+                <p>Questions? Contact us at customerservice@clark.de</p>
+            </div>
+        </apex:outputPanel>
+    </body>
+</apex:page>

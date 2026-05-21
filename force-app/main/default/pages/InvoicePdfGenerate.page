@@ -1,0 +1,8 @@
+<apex:page controller="InvoicePdfController"
+           action="{!generate}"
+           showHeader="false"
+           sidebar="false">
+    
+    <apex:pageMessages />
+    <h3>Generating Invoice PDF...</h3>
+</apex:page>
